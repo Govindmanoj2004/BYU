@@ -1,0 +1,226 @@
+.youtube-player-container {
+    position: relative;
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    background-color: #000;
+    border-radius: 8px;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  }
+  
+  .youtube-video-player {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    cursor: pointer;
+    background-color: #000;
+  }
+  
+  /* Live badge and viewer count */
+  .live-indicator {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 10;
+  }
+  
+  .live-badge {
+    background-color: #f00;
+    color: white;
+    font-size: 0.8rem;
+    font-weight: bold;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  
+  .viewer-count {
+    background-color: rgba(0, 0, 0, 0.6);
+    color: white;
+    font-size: 0.8rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+  
+  /* Play button overlay */
+  .play-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0.3);
+    z-index: 5;
+    cursor: pointer;
+  }
+  
+  .play-button-large {
+    font-size: 5rem;
+    color: white;
+    opacity: 0.8;
+    transition: transform 0.2s, opacity 0.2s;
+  }
+  
+  .play-overlay:hover .play-button-large {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  
+  /* Controls */
+  .youtube-controls {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+    padding: 10px 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 20;
+  }
+  
+  .youtube-controls.visible {
+    opacity: 1;
+  }
+  
+  .progress-bar {
+    height: 4px;
+    background-color: rgba(255, 255, 255, 0.2);
+    margin: 0 12px 8px 12px;
+    position: relative;
+    cursor: pointer;
+  }
+  
+  .progress-bar:hover {
+    height: 6px;
+  }
+  
+  .buffer-bar {
+    position: absolute;
+    height: 100%;
+    background-color: rgba(255, 255, 255, 0.4);
+  }
+  
+  .progress-indicator {
+    position: absolute;
+    height: 100%;
+    background-color: #f00;
+  }
+  
+  .controls-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 12px;
+  }
+  
+  .left-controls,
+  .right-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .control-button {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 1.2rem;
+    cursor: pointer;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: background-color 0.2s;
+  }
+  
+  .control-button:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+  }
+  
+  .settings-button {
+    font-size: 1.1rem;
+  }
+  
+  .time-display {
+    color: white;
+    font-size: 0.8rem;
+    margin-left: 8px;
+  }
+  
+  /* Error display */
+  .error-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0.8);
+    z-index: 30;
+  }
+  
+  .error-message {
+    text-align: center;
+    color: white;
+    padding: 24px;
+    max-width: 80%;
+  }
+  
+  .error-icon {
+    font-size: 3rem;
+    margin-bottom: 16px;
+  }
+  
+  .retry-button {
+    margin-top: 20px;
+    background-color: #f00;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 4px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  
+  .retry-button:hover {
+    background-color: #cc0000;
+  }
+  
+  /* Responsive adjustments */
+  @media (max-width: 768px) {
+    .control-button {
+      width: 36px;
+      height: 36px;
+      font-size: 1rem;
+    }
+  
+    .progress-bar {
+      margin-bottom: 4px;
+    }
+  }
+  
+  @media (max-width: 480px) {
+    .controls-bar {
+      padding: 0 8px;
+    }
+  
+    .left-controls,
+    .right-controls {
+      gap: 4px;
+    }
+  }
+  

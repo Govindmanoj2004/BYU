@@ -21,6 +21,7 @@ import Chart from "../Components/Charts/LineChart";
 import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import axios from "axios";
+import VideoPlayer from "../Components/VideoPlayer/VideoPlayer";
 
 const data = [
   { time: "10:00", viewers: 50 },
@@ -41,29 +42,43 @@ const Mystream = () => {
   const [liveStreamId, setliveStreamId] = useState("");
 
   useEffect(() => {
-    const fetchStreamKey = async () => {
+    const fetchData = async () => {
       try {
+        setLoading(true);
+
+        // 1. First fetch the stream key
         const studioId = sessionStorage.getItem("sid");
         if (!studioId) {
           setLoading(false);
           return;
         }
 
-        const response = await axios.get(
+        const keyResponse = await axios.get(
           `http://localhost:5000/api/stream-key/${studioId}`
         );
-        if (response.data && response.data.key) {
-          setStreamKey(response.data.key);
+
+        if (keyResponse.data?.key) {
+          setStreamKey(keyResponse.data.key);
           setHasStreamKey(true);
+
+          // 2. Then use that key to fetch the live stream ID
+          const streamResponse = await axios.get(
+            `http://localhost:5000/livestream/by-stream-key/${keyResponse.data.key}`
+          );
+
+          if (streamResponse.data?.livestreamId) {
+            setliveStreamId(streamResponse.data.livestreamId);
+            console.log("LiveStream ID:", streamResponse.data.livestreamId);
+          }
         }
       } catch (error) {
-        console.error("Error fetching stream key:", error);
+        console.error("Error in fetch operations:", error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchStreamKey();
+    fetchData();
   }, []);
 
   const generateStreamKey = () => {
@@ -387,7 +402,7 @@ const Mystream = () => {
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.5 }}
               >
-                <iframe
+                {/* <iframe
                   width="100%"
                   height={isSmallScreen ? "250px" : "300px"}
                   src="https://www.youtube.com/embed/YOUR_LIVE_STREAM_ID"
@@ -395,7 +410,8 @@ const Mystream = () => {
                   frameBorder="0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
-                ></iframe>
+                ></iframe> */}
+                <VideoPlayer streamKey={streamKey} streamId={liveStreamId} />
               </motion.div>
             </CardContent>
           </Card>

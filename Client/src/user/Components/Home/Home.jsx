@@ -29,7 +29,7 @@ const Home = () => {
   }, []);
 
   const handleNavigate = (videoId) => {
-    navigate(`/play/${videoId}`);
+    navigate(`/user/play/${videoId}`);
   };
 
   if (loading) {

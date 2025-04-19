@@ -162,7 +162,7 @@ try {
   nms.on("prePublish", async (id, StreamPath, args) => {
     console.log(StreamPath);
     console.log("hellooo abi sir");
-    
+
     const streamKey = StreamPath.split("/").pop();
     const timestamp = Date.now();
     const recordingFilename = `${streamKey}-${timestamp}.mp4`;
@@ -690,9 +690,8 @@ const liveStreamSchemaStructure = new mongoose.Schema({
   },
   //change evide
   streamKey: {
-    type: mongoose.Schema.Types.ObjectId,
+    type: String,
     required: true,
-    ref: "StreamKey",
   },
   title: {
     type: String,
@@ -1874,9 +1873,8 @@ const StreamKey = mongoose.model("StreamKey", streamKeySchema);
 // POST /api/stream-key
 app.post("/streamKeySave", async (req, res) => {
   try {
-    const { studioId, key} = req.body;
+    const { studioId, key } = req.body;
     console.log(req.body);
-    
 
     if (!studioId || !key) {
       return res
@@ -1884,24 +1882,21 @@ app.post("/streamKeySave", async (req, res) => {
         .json({ message: "Studio ID and stream key are required" });
     }
     const StreamKeyOld = await StreamKey.findOne({
-      status:"valid",
+      status: "valid",
       studioId: studioId,
-    })
- if(StreamKeyOld){
-  res.status(201).json(StreamKeyOld);
+    });
+    if (StreamKeyOld) {
+      res.status(201).json(StreamKeyOld);
+    } else {
+      const newStreamKey = new StreamKey({
+        studioId,
+        key,
+        status: "valid", // default to "valid" if not provided
+      });
 
- }
- else{
-  const newStreamKey = new StreamKey({
-    studioId,
-    key,
-    status: "valid", // default to "valid" if not provided
-  });
-
-  const savedKey = await newStreamKey.save();
-  res.status(201).json(savedKey);
- }
-   
+      const savedKey = await newStreamKey.save();
+      res.status(201).json(savedKey);
+    }
   } catch (error) {
     console.error("Error saving stream key:", error);
     res.status(500).json({ message: "Server error" });
@@ -1933,3 +1928,21 @@ app.get("/api/stream-key/:studioId", async (req, res) => {
 });
 
 //get live stream id
+app.get("/livestream/by-stream-key/:streamKey", async (req, res) => {
+  try {
+    const { streamKey } = req.params;
+
+    const liveStream = await LiveStream.findOne({ streamKey })
+      .select("_id")
+      .lean();
+
+    if (!liveStream) {
+      return res.status(404).json({ error: "Live stream not found" });
+    }
+
+    res.json({ livestreamId: liveStream._id }); // Note the field name 'livestreamId'
+  } catch (error) {
+    console.error("Error fetching live stream:", error);
+    res.status(500).json({ error: "Server error" });
+  }
+});
