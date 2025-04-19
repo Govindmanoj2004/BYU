@@ -1,0 +1,35 @@
+.parent {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-rows: auto;
+  grid-column-gap: 10px;
+  grid-row-gap: 10px;
+}
+
+/* Default layout for large screens */
+.div1 {
+  grid-area: 1 / 1 / 4 / 4;
+}
+
+.div2 {
+  grid-area: 4 / 1 / 6 / 4;
+}
+
+.div3 {
+  grid-area: 1 / 4 / 6 / 6;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start; 
+  flex-direction: column; 
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .parent {
+      grid-template-columns: 1fr;
+  }
+  
+  .div1, .div2, .div3 {
+      grid-area: unset; /* Reset grid-area for stacking */
+  }
+}

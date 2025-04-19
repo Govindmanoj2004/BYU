@@ -1,0 +1,43 @@
+.body {
+  background-color: #f3f6fd;
+  width: 100%;
+  display: flex;
+}
+
+.containerOne {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.subContainer {
+  overflow-y: scroll;
+  height: 85vh;
+  padding-left: 15px;
+  min-height: 100vh;
+  max-width: 92.7vw;
+
+  /* Webkit (Chrome, Safari, newer versions of Opera) */
+  &::-webkit-scrollbar {
+    width: 6px; /* Very thin scrollbar */
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent; /* Transparent track */
+    border-radius: 10px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 0, 0, 0.2); /* Subtle, light gray scrollbar */
+    border-radius: 10px;
+    transition: background-color 0.3s ease;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(0, 0, 0, 0.3); /* Slightly darker on hover */
+  }
+
+  /* Firefox scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+}

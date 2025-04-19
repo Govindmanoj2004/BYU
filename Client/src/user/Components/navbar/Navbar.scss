@@ -1,0 +1,83 @@
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap");
+
+* {
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+
+.navbar {
+  margin: 10px;
+  display: flex;
+  flex: 1;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+  height: 72px;
+  padding: 0 20px;
+  color: #222222;
+  background: #ffffff;
+  border: none;
+  border-radius: 15px;
+  box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.logo,
+.links {
+  display: flex;
+  align-items: center;
+}
+
+.logo h2 {
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.links {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.search-container {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.search-toggle {
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  margin-right: 10px;
+}
+
+.search {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: #f2f2f2;
+  border-radius: 15px;
+  overflow: hidden;
+}
+
+.search input {
+  background: transparent;
+  border: 0;
+  width: 300px;
+  height: 40px;
+  padding: 0 15px;
+  font-size: 16px;
+  outline: none;
+}
+
+.search input::placeholder {
+  color: #9d9d9d;
+}
+
+// Hover and interactive states
+.links > div {
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
