@@ -36,7 +36,7 @@ const Liked = () => {
         <p>Your collection of favorite content</p>
       </div>
       <div className={Style.list}>
-        {[...Array(13)].map((_, index) => (
+        {[...Array(6)].map((_, index) => (
           <motion.div
             key={index}
             variants={itemVariants}

@@ -356,34 +356,6 @@ const LiveStreams = () => {
           ))}
         </Grid>
       )}
-
-      {/* Mobile Go Live button */}
-      {/* {isMobile && (
-        <Box
-          sx={{
-            position: "fixed",
-            bottom: 20,
-            right: 20,
-            zIndex: 1000,
-          }}
-        >
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={handleStartStream}
-            startIcon={<VideocamIcon />}
-            sx={{
-              borderRadius: 2,
-              px: 3,
-              py: 1.5,
-              fontWeight: 600,
-              boxShadow: theme.shadows[6],
-            }}
-          >
-            Go Live
-          </Button>
-        </Box>
-      )} */}
     </Container>
   );
 };

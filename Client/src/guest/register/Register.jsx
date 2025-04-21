@@ -213,7 +213,7 @@ const RegisterPage = () => {
       //   } registered successfully!`
       // );
       
-      navigate("/guest/login")
+      navigate("/login")
       setFormData({ name: "", email: "", password: "" });
     } catch (error) {
       console.error("Error registering:", error);

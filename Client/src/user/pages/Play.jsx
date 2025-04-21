@@ -5,6 +5,7 @@ import axios from "axios";
 import Video from "./../Components/Video/Video";
 import Livechat from "./../Components/Livechat/Livechat";
 import Comments from "../Components/Comments/Comments";
+import SuggestionComponent from "./suggestion/SuggestionComponent";
 
 const Play = () => {
   const [video, setVideo] = useState(null);
@@ -49,8 +50,7 @@ const Play = () => {
         <Comments videoId={videoId} />
       </div>
       <div className={styles.div3}>
-        {/* Live chat secction  */}
-        {/* <Livechat /> */}
+        <SuggestionComponent videoId={videoId} />
       </div>
     </div>
   );

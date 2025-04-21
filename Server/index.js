@@ -914,17 +914,147 @@ async function addHashtags(videoHashtags, videoId) {
 
 //Video Get
 
-app.get("/videos", async (req, res) => {
-  try {
-    const videos = await Video.find();
+// app.get("/videos/:id", async (req, res) => {
+//   try {
+//     const userId = req.params.id
+//     const videos = await Video.find();
 
-    const formattedVideos = videos.map((video) => ({
-      ...video._doc,
+//     const formattedVideos = videos.map((video) => ({
+//       ...video._doc,
+//       videoThumbnail: `http://localhost:5000/thumbnail/${video.videoThumbnail}`,
+//       videoFile: `http://localhost:5000/video/${video.videoFile}`,
+//     }));
+
+//     res.json({ videos: formattedVideos });
+//   } catch (error) {
+//     console.error("Error fetching videos:", error);
+//     res.status(500).json({ message: "Internal Server Error" });
+//   }
+// });
+
+app.get("/videos/:id", async (req, res) => {
+  try {
+    const userId = req.params.id;
+
+    // Validate userId
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+
+    // Step 1: Fetch top 5 most-liked videos
+    const topLikedVideos = await Video.find()
+      .sort({ videoLike: -1 })
+      .limit(5)
+      .lean();
+
+    const topLikedVideoIds = topLikedVideos.map((video) => video._id);
+
+    // Step 2: Fetch videos liked by the user
+    const userLikes = await Like.find({ userId }).select("videoId").lean();
+    const likedVideoIds = userLikes.map((like) => like.videoId);
+
+    let recommendedVideos = [];
+
+    if (likedVideoIds.length > 0) {
+      // Step 3: Fetch hashtags associated with liked videos
+      const videoHashtags = await VideoHashTag.find({
+        videoId: { $in: likedVideoIds },
+      })
+        .select("hashtagId")
+        .lean();
+
+      const hashtagIds = [
+        ...new Set(videoHashtags.map((vh) => vh.hashtagId.toString())),
+      ];
+
+      if (hashtagIds.length > 0) {
+        // Step 4: Find videos with matching hashtags, excluding top liked and liked videos
+        const hashtagMatches = await VideoHashTag.aggregate([
+          {
+            $match: {
+              hashtagId: {
+                $in: hashtagIds.map((id) => new mongoose.Types.ObjectId(id)),
+              },
+            },
+          },
+          {
+            $group: {
+              _id: "$videoId",
+              hashtagCount: { $sum: 1 }, // Count matching hashtags for relevance
+            },
+          },
+          {
+            $lookup: {
+              from: "videoSchemas",
+              localField: "_id",
+              foreignField: "_id",
+              as: "video",
+            },
+          },
+          { $unwind: "$video" },
+          {
+            $match: {
+              _id: {
+                $nin: [...topLikedVideoIds, ...likedVideoIds],
+              },
+            },
+          },
+          {
+            $project: {
+              _id: "$video._id",
+              studioId: "$video.studioId",
+              videoThumbnail: "$video.videoThumbnail",
+              videoTitle: "$video.videoTitle",
+              videoDescription: "$video.videoDescription",
+              videoFile: "$video.videoFile",
+              videoLike: "$video.videoLike",
+              videoComment: "$video.videoComment",
+              hashtagCount: 1,
+            },
+          },
+          { $sort: { hashtagCount: -1, videoLike: -1 } }, // Sort by hashtag matches, then likes
+          { $limit: 20 }, // Limit to avoid excessive results
+        ]);
+
+        recommendedVideos = hashtagMatches;
+      }
+    }
+
+    // Step 5: If no recommendations or insufficient, fetch random videos
+    const totalDesiredVideos = 20; // Arbitrary limit for response size
+    const neededVideos =
+      totalDesiredVideos - topLikedVideos.length - recommendedVideos.length;
+
+    let randomVideos = [];
+    if (neededVideos > 0) {
+      randomVideos = await Video.aggregate([
+        {
+          $match: {
+            _id: {
+              $nin: [
+                ...topLikedVideoIds,
+                ...likedVideoIds,
+                ...recommendedVideos.map((v) => v._id),
+              ],
+            },
+          },
+        },
+        { $sample: { size: neededVideos } },
+      ]);
+    }
+
+    // Step 6: Combine and format videos
+    const allVideos = [
+      ...topLikedVideos,
+      ...recommendedVideos,
+      ...randomVideos,
+    ].map((video) => ({
+      ...video,
       videoThumbnail: `http://localhost:5000/thumbnail/${video.videoThumbnail}`,
       videoFile: `http://localhost:5000/video/${video.videoFile}`,
     }));
 
-    res.json({ videos: formattedVideos });
+    res.json({ videos: allVideos });
   } catch (error) {
     console.error("Error fetching videos:", error);
     res.status(500).json({ message: "Internal Server Error" });
@@ -1173,6 +1303,84 @@ app.get("/playVideo/:id/:uid", async (req, res) => {
     res.json({ video: formattedVideo });
   } catch (error) {
     console.error("Error fetching video:", error);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+});
+
+app.get("/relatedVideos/:videoId", async (req, res) => {
+  try {
+    const { videoId } = req.params;
+
+    // Validate videoId
+    if (!mongoose.Types.ObjectId.isValid(videoId)) {
+      return res.status(400).json({ message: "Invalid video ID" });
+    }
+
+    // Step 1: Find hashtags associated with the current video
+    const videoHashtags = await VideoHashTag.find({
+      videoId: new mongoose.Types.ObjectId(videoId),
+    })
+      .select("hashtagId")
+      .lean();
+
+    const hashtagIds = videoHashtags.map((vh) => vh.hashtagId);
+
+    if (hashtagIds.length === 0) {
+      // If no hashtags, return empty array
+      return res.json({ videos: [] });
+    }
+
+    // Step 2: Find other videos with matching hashtags
+    const relatedVideos = await VideoHashTag.aggregate([
+      {
+        $match: {
+          hashtagId: { $in: hashtagIds },
+          videoId: { $ne: new mongoose.Types.ObjectId(videoId) }, // Exclude current video
+        },
+      },
+      {
+        $group: {
+          _id: "$videoId",
+          hashtagCount: { $sum: 1 }, // Count matching hashtags for relevance
+        },
+      },
+      {
+        $lookup: {
+          from: "videoschemas",
+          localField: "_id",
+          foreignField: "_id",
+          as: "video",
+        },
+      },
+      { $unwind: "$video" },
+      {
+        $project: {
+          _id: "$video._id",
+          studioId: "$video.studioId",
+          videoThumbnail: "$video.videoThumbnail",
+          videoTitle: "$video.videoTitle",
+          videoDescription: "$video.videoDescription",
+          videoFile: "$video.videoFile",
+          videoLike: "$video.videoLike",
+          videoComment: "$video.videoComment",
+          hashtagCount: 1,
+        },
+      },
+      { $sort: { hashtagCount: -1, videoLike: -1 } }, // Sort by hashtag matches, then likes
+      { $limit: 10 }, // Limit to 10 related videos
+    ]);
+
+    // Step 3: Format videos with full URLs
+    const formattedVideos = relatedVideos.map((video) => ({
+      ...video,
+      videoThumbnail: `http://localhost:5000/thumbnail/${video.videoThumbnail}`,
+      videoFile: `http://localhost:5000/video/${video.videoFile}`,
+    }));
+    console.log(formattedVideos);
+
+    res.json({ videos: formattedVideos });
+  } catch (error) {
+    console.error("Error fetching related videos:", error);
     res.status(500).json({ message: "Internal Server Error" });
   }
 });

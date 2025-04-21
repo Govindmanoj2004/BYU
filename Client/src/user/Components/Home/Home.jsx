@@ -11,11 +11,11 @@ const Home = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
-
+const uid = sessionStorage.getItem('uid')
   useEffect(() => {
     const fetchVideos = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/videos");
+        const res = await axios.get(`http://localhost:5000/videos/${uid}`);
         setVideos(res.data.videos);
       } catch (error) {
         console.error("Error fetching videos:", error);
