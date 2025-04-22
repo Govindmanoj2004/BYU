@@ -1,7 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import "./sidebar.scss";
 import HomeIcon from "@mui/icons-material/Home";
-import HistoryIcon from "@mui/icons-material/History";
 import PlaylistPlayIcon from "@mui/icons-material/PlaylistPlay";
 import ThumbUpOffAltIcon from "@mui/icons-material/ThumbUpOffAlt";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -10,12 +9,27 @@ import ReportGmailerrorredOutlinedIcon from "@mui/icons-material/ReportGmailerro
 import QuestionMarkOutlinedIcon from "@mui/icons-material/QuestionMarkOutlined";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import LiveTvIcon from '@mui/icons-material/LiveTv';
+import LiveTvIcon from "@mui/icons-material/LiveTv";
+import Badge from "@mui/material/Badge";
+import Modal from "@mui/material/Modal";
+import { Box, Typography } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 
 const Sidebar = () => {
   const [isShrinkView, setIsShrinkView] = React.useState(true);
   const [isDarkMode, setIsDarkMode] = React.useState(false);
   const location = useLocation();
+
+  //modal
+  const [openModal, setOpenModal] = useState(false);
+  const handleOpen = () => {
+    setOpenModal(true);
+    setIsShrinkView(false); // Expand sidebar when modal opens
+  };
+  const handleClose = () => {
+    setOpenModal(false);
+    setIsShrinkView(true); // Shrink sidebar when modal closes
+  };
 
   const handleSidebarView = () => {
     setIsShrinkView(!isShrinkView);
@@ -43,15 +57,220 @@ const Sidebar = () => {
       className={`sidebar-container${isShrinkView ? " shrink" : ""}`}
     >
       <div className="sidebar-wrapper">
-      <motion.div 
+        <motion.div
           className="sidebar-logoContainer"
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
-          <div className="sidebar-logoWrapper">
-            <span className="sidebar-logoText">BYU</span>
+          <div className="sidebar-logoWrapper" onClick={handleOpen}>
+            <Badge
+              variant="dot"
+              overlap="circular"
+              sx={{
+                "& .MuiBadge-badge": {
+                  right: 0,
+                  top: 5,
+                  backgroundColor: "#1976d2",
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  padding: 0,
+                  minWidth: 0,
+                },
+              }}
+            >
+              <motion.span
+                className="sidebar-logoText"
+                whileHover={{ scale: 1.05 }}
+              >
+                BYU
+              </motion.span>
+            </Badge>
           </div>
+          {/* Modal */}
+          <Modal
+            open={openModal}
+            onClose={handleClose}
+            aria-labelledby="stream-notifications-modal"
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              backdropFilter: "blur(4px)",
+            }}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ type: "spring", damping: 20, stiffness: 300 }}
+            >
+              <Box
+                sx={{
+                  backgroundColor: "background.paper",
+                  borderRadius: "20px",
+                  boxShadow: 24,
+                  p: 4,
+                  outline: "none",
+                  maxWidth: "450px",
+                  width: "90vw",
+                  border: "1px solid",
+                  borderColor: "divider",
+                  maxHeight: "80vh",
+                  overflow: "hidden",
+                  display: "flex",
+                  flexDirection: "column",
+                  position: "relative",
+                }}
+              >
+                {/* Close button */}
+                <IconButton
+                  aria-label="close"
+                  onClick={handleClose}
+                  sx={{
+                    position: "absolute",
+                    right: 12,
+                    top: 12,
+                    color: (theme) => theme.palette.grey[500],
+                  }}
+                >
+                  <CloseIcon />
+                </IconButton>
+
+                {/* Header */}
+                <Box sx={{ textAlign: "center", mb: 3 }}>
+                  <Typography
+                    variant="h5"
+                    sx={{ fontWeight: 700, color: "text.primary" }}
+                  >
+                    Stream Notifications
+                  </Typography>
+                </Box>
+
+                {/* Notification List */}
+                <Box
+                  sx={{
+                    flex: 1,
+                    overflowY: "auto",
+                    px: 1,
+                    "&::-webkit-scrollbar": { width: "6px" },
+                    "&::-webkit-scrollbar-thumb": {
+                      backgroundColor: "grey.300",
+                      borderRadius: "8px",
+                    },
+                  }}
+                >
+                  {[
+                    {
+                      id: 1,
+                      type: "live",
+                      streamer: "StreamMaster",
+                      message: "is now live streaming!",
+                      time: "Just now",
+                    },
+                    {
+                      id: 2,
+                      type: "video",
+                      streamer: "GameVibe",
+                      message: "uploaded a new video: Epic Moments!",
+                      time: "1 hour ago",
+                    },
+                    {
+                      id: 3,
+                      type: "live",
+                      streamer: "PixelPro",
+                      message: "is live with a new game!",
+                      time: "2 hours ago",
+                    },
+                    {
+                      id: 4,
+                      type: "video",
+                      streamer: "TechBit",
+                      message: "posted a new tutorial video.",
+                      time: "3 hours ago",
+                    },
+                    {
+                      id: 5,
+                      type: "live",
+                      streamer: "CoolCrafter",
+                      message: "is streaming live now!",
+                      time: "4 hours ago",
+                    },
+                  ].map((notification) => (
+                    <motion.div
+                      key={notification.id}
+                      initial={{ opacity: 0, y: 15 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: notification.id * 0.1 }}
+                      sx={{
+                        p: 2,
+                        mb: 2, // Increased spacing between notifications
+                        borderRadius: "12px",
+                        backgroundColor:
+                          notification.type === "live"
+                            ? "rgba(244, 67, 54, 0.08)"
+                            : "rgba(25, 118, 210, 0.08)",
+                        borderLeft:
+                          notification.type === "live"
+                            ? "4px solid #f44336"
+                            : "4px solid #1976d2",
+                        cursor: "pointer",
+                        transition: "background-color 0.2s",
+                        "&:hover": {
+                          backgroundColor:
+                            notification.type === "live"
+                              ? "rgba(244, 67, 54, 0.12)"
+                              : "rgba(25, 118, 210, 0.12)",
+                        },
+                      }}
+                    >
+                      <Box sx={{ display: "flex", alignItems: "center" }}>
+                        <Box
+                          sx={{
+                            width: "10px",
+                            height: "10px",
+                            borderRadius: "50%",
+                            backgroundColor:
+                              notification.type === "live"
+                                ? "#f44336"
+                                : "#1976d2",
+                            mr: 1.5,
+                          }}
+                        />
+                        <Box>
+                          <Typography
+                            sx={{
+                              fontWeight: 600,
+                              color: "text.primary",
+                              fontSize: "1rem",
+                            }}
+                          >
+                            {notification.streamer}{" "}
+                            <Typography
+                              component="span"
+                              sx={{ fontWeight: 400, color: "text.secondary" }}
+                            >
+                              {notification.message}
+                            </Typography>
+                          </Typography>
+                          <Typography
+                            sx={{
+                              fontSize: "0.75rem",
+                              color: "text.disabled",
+                              mt: 0.5,
+                            }}
+                          >
+                            {notification.time}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </motion.div>
+                  ))}
+                </Box>
+              </Box>
+            </motion.div>
+          </Modal>
         </motion.div>
         <ul className="sidebar-list">
           <li
