@@ -1,57 +1,25 @@
-import React, { useState } from "react";
-import {
-  Box,
-  Card,
-  Typography,
-  Divider,
-  IconButton,
-  ButtonGroup,
-  Button,
-  useTheme,
-} from "@mui/material";
+import React, { useState, useEffect, useContext } from "react";
+import { Box, Card, Typography, IconButton, useTheme } from "@mui/material";
 import { motion } from "framer-motion";
 import {
   VisibilityOutlined,
-  PeopleOutlined,
   MonetizationOnOutlined,
   MoreVertOutlined,
 } from "@mui/icons-material";
+import io from "socket.io-client";
+import { SocketContext } from "../../../socketConfig/socketContext";
+import axios from "axios";
 
-// Sample data for the chart
-const weekData = [
-  { day: "Mon", views: 1200, watching: 80, donations: 20 },
-  { day: "Tue", views: 1800, watching: 120, donations: 35 },
-  { day: "Wed", views: 1400, watching: 90, donations: 15 },
-  { day: "Thu", views: 2200, watching: 150, donations: 40 },
-  { day: "Fri", views: 2600, watching: 190, donations: 55 },
-  { day: "Sat", views: 3100, watching: 250, donations: 70 },
-  { day: "Sun", views: 2800, watching: 210, donations: 60 },
-];
+// Initialize Socket.IO client (update the URL to your backend server)
+// const socket = io("http://localhost:5000"); // Replace with your backend URL
 
-const monthData = [
-  { day: "W1", views: 7500, watching: 140, donations: 150 },
-  { day: "W2", views: 8900, watching: 160, donations: 180 },
-  { day: "W3", views: 12000, watching: 190, donations: 220 },
-  { day: "W4", views: 15000, watching: 230, donations: 300 },
-];
-
-const LineChart = () => {
+const LineChart = ({ streamId }) => {
+  const { socket } = useContext(SocketContext);
   const theme = useTheme();
-  const [timeFrame, setTimeFrame] = useState("week");
-  const [metric, setMetric] = useState("views");
-
-  // Select the appropriate data based on timeFrame
-  const chartData = timeFrame === "week" ? weekData : monthData;
-
-  // Calculate total metrics
-  const totalViews = chartData.reduce((sum, item) => sum + item.views, 0);
-  const avgWatching = Math.round(
-    chartData.reduce((sum, item) => sum + item.watching, 0) / chartData.length
-  );
-  const totalDonations = chartData.reduce(
-    (sum, item) => sum + item.donations,
-    0
-  );
+  const [metrics, setMetrics] = useState({
+    totalViews: 0,
+    totalMessages: 0,
+  });
 
   // Helper function to format large numbers
   const formatNumber = (num) => {
@@ -60,6 +28,61 @@ const LineChart = () => {
     }
     return num;
   };
+
+  // Fetch initial data for the live stream
+  useEffect(() => {
+    const fetchInitialData = async () => {
+      try {
+        // Fetch both data in parallel using axios.get
+        const [ messagesResponse] = await Promise.all([
+          axios.get(`http://localhost:5000/message-count/${streamId}`),
+        ]);
+        console.log(messagesResponse);
+
+        setMetrics({
+          totalMessages: messagesResponse.data.messageCount || 0,
+        });
+      } catch (error) {
+        console.error("Error fetching initial data:", error);
+      }
+    };
+
+    fetchInitialData();
+
+    // Cleanup on component unmount
+    return () => {
+      socket.off("viewerCountUpdate");
+      socket.off("newMessage");
+    };
+  }, [streamId]);
+
+  // Listen for real-time updates via Socket.IO
+  useEffect(() => {
+    // Update viewer count
+    socket.on("viewerCountUpdate", ({ streamId: updatedStreamId, viewers }) => {
+      if (updatedStreamId === streamId) {
+        setMetrics((prev) => ({
+          ...prev,
+          totalViews: viewers,
+        }));
+      }
+    });
+
+    // Update message count when a new message is received
+    socket.on("newMessage", ({ streamId: updatedStreamId }) => {
+      if (updatedStreamId === streamId) {
+        setMetrics((prev) => ({
+          ...prev,
+          totalMessages: prev.totalMessages + 1,
+        }));
+      }
+    });
+
+    return () => {
+      socket.off("viewerCountUpdate");
+      socket.off("newMessage");
+    };
+  }, [streamId]);
 
   return (
     <Card
@@ -74,7 +97,7 @@ const LineChart = () => {
         overflow: "visible",
       }}
     >
-      {/* Header with title and controls */}
+      {/* Header */}
       <Box
         sx={{
           display: "flex",
@@ -85,42 +108,15 @@ const LineChart = () => {
       >
         <Box>
           <Typography variant="h6" fontWeight={600}>
-            Stream Analytics
+            Live Stream Analytics
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {timeFrame === "week" ? "Past 7 days" : "Past 30 days"}
+            Real-time Metrics
           </Typography>
         </Box>
-
-        <Box sx={{ display: "flex", alignItems: "center" }}>
-          {/* <ButtonGroup
-            size="small"
-            sx={{
-              mr: 1,
-              "& .MuiButton-root": {
-                textTransform: "none",
-                px: 2,
-              },
-            }}
-          >
-            <Button
-              variant={timeFrame === "week" ? "contained" : "outlined"}
-              onClick={() => setTimeFrame("week")}
-            >
-              Week
-            </Button>
-            <Button
-              variant={timeFrame === "month" ? "contained" : "outlined"}
-              onClick={() => setTimeFrame("month")}
-            >
-              Month
-            </Button>
-          </ButtonGroup> */}
-
-          <IconButton size="small">
-            <MoreVertOutlined fontSize="small" />
-          </IconButton>
-        </Box>
+        <IconButton size="small">
+          <MoreVertOutlined fontSize="small" />
+        </IconButton>
       </Box>
 
       {/* Stats Cards */}
@@ -144,13 +140,7 @@ const LineChart = () => {
               bgcolor: "rgba(25, 118, 210, 0.08)",
               display: "flex",
               flexDirection: "column",
-              cursor: "pointer",
-              border:
-                metric === "views"
-                  ? `1px solid ${theme.palette.primary.main}`
-                  : "none",
             }}
-            onClick={() => setMetric("views")}
           >
             <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
               <VisibilityOutlined
@@ -159,43 +149,11 @@ const LineChart = () => {
                 sx={{ mr: 1 }}
               />
               <Typography variant="body2" color="text.secondary">
-                Total Views
+                Current Viewers
               </Typography>
             </Box>
             <Typography variant="h6" fontWeight={600}>
-              {formatNumber(totalViews)}
-            </Typography>
-          </Box>
-        </motion.div>
-
-        <motion.div
-          whileHover={{ y: -4 }}
-          transition={{ type: "spring", stiffness: 300 }}
-          style={{ flex: 1, minWidth: "120px" }}
-        >
-          <Box
-            sx={{
-              p: 2,
-              borderRadius: 2,
-              bgcolor: "rgba(76, 175, 80, 0.08)",
-              display: "flex",
-              flexDirection: "column",
-              cursor: "pointer",
-              border:
-                metric === "watching"
-                  ? `1px solid ${theme.palette.success.main}`
-                  : "none",
-            }}
-            onClick={() => setMetric("watching")}
-          >
-            <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
-              <PeopleOutlined color="success" fontSize="small" sx={{ mr: 1 }} />
-              <Typography variant="body2" color="text.secondary">
-                Avg. Watching
-              </Typography>
-            </Box>
-            <Typography variant="h6" fontWeight={600}>
-              {formatNumber(avgWatching)}
+              {formatNumber(metrics.totalViews)}
             </Typography>
           </Box>
         </motion.div>
@@ -212,13 +170,7 @@ const LineChart = () => {
               bgcolor: "rgba(156, 39, 176, 0.08)",
               display: "flex",
               flexDirection: "column",
-              cursor: "pointer",
-              border:
-                metric === "donations"
-                  ? `1px solid ${theme.palette.secondary.main}`
-                  : "none",
             }}
-            onClick={() => setMetric("donations")}
           >
             <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
               <MonetizationOnOutlined
@@ -227,11 +179,11 @@ const LineChart = () => {
                 sx={{ mr: 1 }}
               />
               <Typography variant="body2" color="text.secondary">
-                Donations
+                Total Messages
               </Typography>
             </Box>
             <Typography variant="h6" fontWeight={600}>
-              ${formatNumber(totalDonations)}
+              {formatNumber(metrics.totalMessages)}
             </Typography>
           </Box>
         </motion.div>

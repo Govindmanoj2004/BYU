@@ -6,12 +6,13 @@ import { motion } from "framer-motion";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
-const Home = () => {
+const Home = ({ isSidebarExpanded }) => {
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
   const uid = sessionStorage.getItem("uid");
+
   useEffect(() => {
     const fetchVideos = async () => {
       try {
@@ -26,7 +27,7 @@ const Home = () => {
     };
 
     fetchVideos();
-  }, []);
+  }, [uid]);
 
   const handleNavigate = (videoId) => {
     navigate(`/user/play/${videoId}`);
@@ -70,18 +71,24 @@ const Home = () => {
   };
 
   return (
-    <Box className={Styles.videoGrid}>
-      {videos.map((video, index) => (
-        <motion.div
-          key={index}
-          variants={itemVariants}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          onClick={() => handleNavigate(video._id)}
-        >
-          <VideoBox video={video} />
-        </motion.div>
-      ))}
+    <Box
+      className={`${Styles.contentArea} ${
+        isSidebarExpanded ? Styles.sidebarExpanded : ""
+      }`}
+    >
+      <Box className={Styles.videoGrid}>
+        {videos.map((video, index) => (
+          <motion.div
+            key={index}
+            variants={itemVariants}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => handleNavigate(video._id)}
+          >
+            <VideoBox video={video} />
+          </motion.div>
+        ))}
+      </Box>
     </Box>
   );
 };

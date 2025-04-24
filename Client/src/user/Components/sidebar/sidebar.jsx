@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import "./sidebar.scss";
 import HomeIcon from "@mui/icons-material/Home";
 import PlaylistPlayIcon from "@mui/icons-material/PlaylistPlay";
@@ -14,21 +14,41 @@ import Badge from "@mui/material/Badge";
 import Modal from "@mui/material/Modal";
 import { Box, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
+import axios from "axios";
 
 const Sidebar = () => {
-  const [isShrinkView, setIsShrinkView] = React.useState(true);
-  const [isDarkMode, setIsDarkMode] = React.useState(false);
-  const location = useLocation();
-
-  //modal
+  const [isShrinkView, setIsShrinkView] = useState(true);
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const [openModal, setOpenModal] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Fetch notifications when modal opens
+  useEffect(() => {
+    if (openModal) {
+      const userId = sessionStorage.getItem("uid"); // Assuming user ID is stored in sessionStorage
+      if (userId) {
+        axios
+          .get(`http://localhost:5000/noti/${userId}`) // Replace with your API URL
+          .then((response) => {
+            setNotifications(response.data.notifications);
+          })
+          .catch((error) => {
+            console.error("Error fetching notifications:", error);
+          });
+      }
+    }
+  }, [openModal]);
+
   const handleOpen = () => {
     setOpenModal(true);
-    setIsShrinkView(false); // Expand sidebar when modal opens
+    setIsShrinkView(false);
   };
+
   const handleClose = () => {
     setOpenModal(false);
-    setIsShrinkView(true); // Shrink sidebar when modal closes
+    setIsShrinkView(true);
   };
 
   const handleSidebarView = () => {
@@ -39,6 +59,7 @@ const Sidebar = () => {
     setIsDarkMode(!isDarkMode);
     document.body.classList.toggle("dark");
   };
+
   const handleMouseEnter = () => {
     setIsShrinkView(false);
   };
@@ -46,9 +67,13 @@ const Sidebar = () => {
   const handleMouseLeave = () => {
     setIsShrinkView(true);
   };
+
   const isActive = (path) => location.pathname === path;
 
-  const navigate = useNavigate();
+  const handleLogOut = () => {
+    sessionStorage.removeItem("uid");
+    navigate("/");
+  };
 
   return (
     <div
@@ -88,7 +113,6 @@ const Sidebar = () => {
               </motion.span>
             </Badge>
           </div>
-          {/* Modal */}
           <Modal
             open={openModal}
             onClose={handleClose}
@@ -124,7 +148,6 @@ const Sidebar = () => {
                   position: "relative",
                 }}
               >
-                {/* Close button */}
                 <IconButton
                   aria-label="close"
                   onClick={handleClose}
@@ -137,8 +160,6 @@ const Sidebar = () => {
                 >
                   <CloseIcon />
                 </IconButton>
-
-                {/* Header */}
                 <Box sx={{ textAlign: "center", mb: 3 }}>
                   <Typography
                     variant="h5"
@@ -147,8 +168,6 @@ const Sidebar = () => {
                     Stream Notifications
                   </Typography>
                 </Box>
-
-                {/* Notification List */}
                 <Box
                   sx={{
                     flex: 1,
@@ -161,112 +180,87 @@ const Sidebar = () => {
                     },
                   }}
                 >
-                  {[
-                    {
-                      id: 1,
-                      type: "live",
-                      streamer: "StreamMaster",
-                      message: "is now live streaming!",
-                      time: "Just now",
-                    },
-                    {
-                      id: 2,
-                      type: "video",
-                      streamer: "GameVibe",
-                      message: "uploaded a new video: Epic Moments!",
-                      time: "1 hour ago",
-                    },
-                    {
-                      id: 3,
-                      type: "live",
-                      streamer: "PixelPro",
-                      message: "is live with a new game!",
-                      time: "2 hours ago",
-                    },
-                    {
-                      id: 4,
-                      type: "video",
-                      streamer: "TechBit",
-                      message: "posted a new tutorial video.",
-                      time: "3 hours ago",
-                    },
-                    {
-                      id: 5,
-                      type: "live",
-                      streamer: "CoolCrafter",
-                      message: "is streaming live now!",
-                      time: "4 hours ago",
-                    },
-                  ].map((notification) => (
-                    <motion.div
-                      key={notification.id}
-                      initial={{ opacity: 0, y: 15 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: notification.id * 0.1 }}
-                      sx={{
-                        p: 2,
-                        mb: 2, // Increased spacing between notifications
-                        borderRadius: "12px",
-                        backgroundColor:
-                          notification.type === "live"
-                            ? "rgba(244, 67, 54, 0.08)"
-                            : "rgba(25, 118, 210, 0.08)",
-                        borderLeft:
-                          notification.type === "live"
-                            ? "4px solid #f44336"
-                            : "4px solid #1976d2",
-                        cursor: "pointer",
-                        transition: "background-color 0.2s",
-                        "&:hover": {
+                  {notifications.length === 0 ? (
+                    <Typography
+                      sx={{ textAlign: "center", color: "text.secondary" }}
+                    >
+                      No new notifications
+                    </Typography>
+                  ) : (
+                    notifications.map((notification) => (
+                      <motion.div
+                        key={notification.id}
+                        initial={{ opacity: 0, y: 15 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: notification.id * 0.1 }}
+                        sx={{
+                          p: 2,
+                          mb: 2,
+                          borderRadius: "12px",
                           backgroundColor:
                             notification.type === "live"
-                              ? "rgba(244, 67, 54, 0.12)"
-                              : "rgba(25, 118, 210, 0.12)",
-                        },
-                      }}
-                    >
-                      <Box sx={{ display: "flex", alignItems: "center" }}>
-                        <Box
-                          sx={{
-                            width: "10px",
-                            height: "10px",
-                            borderRadius: "50%",
+                              ? "rgba(244, 67, 54, 0.08)"
+                              : "rgba(25, 118, 210, 0.08)",
+                          borderLeft:
+                            notification.type === "live"
+                              ? "4px solid #f44336"
+                              : "4px solid #1976d2",
+                          cursor: "pointer",
+                          transition: "background-color 0.2s",
+                          "&:hover": {
                             backgroundColor:
                               notification.type === "live"
-                                ? "#f44336"
-                                : "#1976d2",
-                            mr: 1.5,
-                          }}
-                        />
-                        <Box>
-                          <Typography
+                                ? "rgba(244, 67, 54, 0.12)"
+                                : "rgba(25, 118, 210, 0.12)",
+                          },
+                        }}
+                      >
+                        <Box sx={{ display: "flex", alignItems: "center" }}>
+                          <Box
                             sx={{
-                              fontWeight: 600,
-                              color: "text.primary",
-                              fontSize: "1rem",
+                              width: "10px",
+                              height: "10px",
+                              borderRadius: "50%",
+                              backgroundColor:
+                                notification.type === "live"
+                                  ? "#f44336"
+                                  : "#1976d2",
+                              mr: 1.5,
                             }}
-                          >
-                            {notification.streamer}{" "}
+                          />
+                          <Box>
                             <Typography
-                              component="span"
-                              sx={{ fontWeight: 400, color: "text.secondary" }}
+                              sx={{
+                                fontWeight: 600,
+                                color: "text.primary",
+                                fontSize: "1rem",
+                              }}
                             >
-                              {notification.message}
+                              {notification.streamer}{" "}
+                              <Typography
+                                component="span"
+                                sx={{
+                                  fontWeight: 400,
+                                  color: "text.secondary",
+                                }}
+                              >
+                                {notification.message}
+                              </Typography>
                             </Typography>
-                          </Typography>
-                          <Typography
-                            sx={{
-                              fontSize: "0.75rem",
-                              color: "text.disabled",
-                              mt: 0.5,
-                            }}
-                          >
-                            {notification.time}
-                          </Typography>
+                            <Typography
+                              sx={{
+                                fontSize: "0.75rem",
+                                color: "text.disabled",
+                                mt: 0.5,
+                              }}
+                            >
+                              {notification.time}
+                            </Typography>
+                          </Box>
                         </Box>
-                      </Box>
-                    </motion.div>
-                  ))}
+                      </motion.div>
+                    ))
+                  )}
                 </Box>
               </Box>
             </motion.div>
@@ -353,7 +347,7 @@ const Sidebar = () => {
             </a>
           </li>
         </ul>
-        <div className="sidebar-profileSection">
+        <div className="sidebar-profileSection" onClick={handleLogOut}>
           <IconButton aria-label="More">
             <LogoutIcon sx={{ marginLeft: "auto", color: "red" }} />
           </IconButton>

@@ -10,6 +10,28 @@
   max-height: 330px;
 }
 
+/* Add to your Cells.module.css */
+.viewTime {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.timeText {
+  font-size: 0.75rem; /* Smaller text size */
+  color: #888; /* Light gray color */
+  font-weight: 400; /* Regular weight */
+  letter-spacing: 0.02em;
+}
+
+.actionBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  padding: 0 4px;
+}
+
 .thumbnail {
   width: 100%;
   height: 180px;

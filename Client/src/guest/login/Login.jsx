@@ -160,6 +160,9 @@ const Login = () => {
       } else if (userData.login === "User") {
         sessionStorage.setItem("uid", userData.id);
         navigate("/user/");
+      } else if (userData.login === "Admin") {
+        sessionStorage.setItem("aid", userData.id);
+        navigate("/admin/allStudios");
       }
     } catch (err) {
       // Axios error handling

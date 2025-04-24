@@ -1,21 +1,34 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import Style from "./Cells.module.css";
-import Lan from "../../../assets/image.jpg";
-import Luffy from "../../../assets/luffy.jpg";
 import Avatar from "@mui/material/Avatar";
-import IconButton from "@mui/material/IconButton";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
-import ThumbUpOffAltIcon from "@mui/icons-material/ThumbUpOffAlt";
 import ThumbUpIcon from "@mui/icons-material/ThumbUp";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import { useNavigate } from "react-router-dom";
+import moment from "moment";
 
-const Cell = () => {
+const Cell = ({
+  videoId,
+  thumbnail,
+  title,
+  description,
+  likes,
+  channelAvatar,
+  likeDate, // This should be passed from parent component
+}) => {
+  const navigate = useNavigate();
   const [isLiked, setIsLiked] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [likeCount, setLikeCount] = useState(likes);
 
-  const handleLikeToggle = () => {
+  const handleLikeToggle = (e) => {
+    e.stopPropagation(); // Prevent triggering the parent's onClick
     setIsLiked(!isLiked);
+    setLikeCount(isLiked ? likeCount - 1 : likeCount + 1);
   };
+
+  // Format the like date using moment
+  const formattedLikeTime = moment(likeDate).fromNow();
 
   return (
     <motion.div
@@ -28,6 +41,7 @@ const Cell = () => {
       onHoverStart={() => setIsHovered(true)}
       onHoverEnd={() => setIsHovered(false)}
       transition={{ type: "spring", stiffness: 400, damping: 20 }}
+      onClick={() => navigate(`/user/play/${videoId}`)}
     >
       <motion.div
         className={Style.thumbnail}
@@ -36,28 +50,26 @@ const Cell = () => {
         }}
         transition={{ duration: 0.3 }}
       >
-        <img src={Lan} alt="Thumbnail" className={Style.videoImage} />
+        <img
+          src={thumbnail}
+          alt="Video thumbnail"
+          className={Style.videoImage}
+        />
       </motion.div>
 
       <div className={Style.details}>
         <div className={Style.header}>
           <Avatar
             alt="Channel Avatar"
-            src={Luffy}
+            src={channelAvatar}
             sx={{ width: 36, height: 36 }}
           />
           <div className={Style.headerContent}>
-            <h3 className={Style.heading}>Innovative Tech Insights</h3>
-            <div className={Style.metaInfo}>
-              <span>2 days ago</span>
-            </div>
+            <h3 className={Style.heading}>{title}</h3>
           </div>
         </div>
 
-        <p className={Style.description}>
-          Exploring cutting-edge technologies and their potential to reshape our
-          future in unexpected ways.
-        </p>
+        <p className={Style.description}>{description}</p>
 
         <div className={Style.actionBar}>
           <motion.div
@@ -68,25 +80,16 @@ const Cell = () => {
               color: isLiked ? "#1976d2" : "rgba(0,0,0,0.6)",
             }}
           >
-            {isLiked ? (
-              <ThumbUpIcon sx={{ fontSize: 18 }} />
-            ) : (
-              <ThumbUpOffAltIcon sx={{ fontSize: 18 }} />
-            )}
-            <span>{isLiked ? "10.1k" : "10k"}</span>
+            <ThumbUpIcon sx={{ fontSize: 18 }} />
+            <span>{likeCount}</span>
           </motion.div>
 
-          <motion.div
-            whileHover={{ backgroundColor: "rgba(0,0,0,0.05)" }}
-            whileTap={{ scale: 0.95 }}
-            className={Style.moreButton}
-          >
-            <MoreVertIcon fontSize="small" />
-          </motion.div>
+          <div className={Style.viewTime}>
+            <span className={Style.timeText}>{formattedLikeTime}</span>
+          </div>
         </div>
       </div>
     </motion.div>
   );
 };
-
 export default Cell;

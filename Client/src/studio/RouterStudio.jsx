@@ -5,6 +5,7 @@ import GraphPage from './pages/GraphPage';
 import MyProfile from './pages/MyProfile';
 import About from './pages/About';
 import Mystream from './pages/Mystream';
+import Settings from './pages/Settings';
 
 const RouterStudio = () => {
   return (
@@ -14,6 +15,7 @@ const RouterStudio = () => {
       <Route path='/profile' element={<MyProfile />} />
       <Route path='/about' element={<About />} />
       <Route path='/mystream' element={<Mystream />} />
+      <Route path='/settings' element={<Settings/>} />
     </Routes>
   );
 };

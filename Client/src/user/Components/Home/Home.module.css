@@ -1,23 +1,25 @@
+/* Main layout structure */
+.contentArea {
+  flex: 1;
+  /* margin-left: 64px; Default collapsed sidebar width */
+  transition: margin-left 0.3s ease;
+  overflow: hidden;
+  padding: 20px;
+}
+
+.sidebarExpanded {
+  margin-left: 240px; /* Expanded sidebar width */
+}
+
+/* Video grid styles */
 .videoGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 20px;
-  padding: 20px;
   width: 100%;
-  max-width: 1800px;
-  margin: 0 auto;
-  flex: 1;
 }
 
-.videoItem {
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-
-.videoItem:hover {
-  z-index: 1;
-}
-
+/* Loading and error states */
 .loadingContainer,
 .errorContainer,
 .emptyContainer {
@@ -29,11 +31,20 @@
   text-align: center;
 }
 
+/* Responsive adjustments */
 @media (max-width: 768px) {
   .videoGrid {
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 15px;
+  }
+
+  .contentArea {
+    margin-left: 0;
     padding: 15px;
+  }
+
+  .sidebarExpanded {
+    margin-left: 0;
   }
 }
 
@@ -41,6 +52,5 @@
   .videoGrid {
     grid-template-columns: 1fr;
     gap: 12px;
-    padding: 12px;
   }
 }

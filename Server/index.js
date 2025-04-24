@@ -532,6 +532,16 @@ app.post("/SignupUser", async (req, res) => {
     res.status(500).send("Server error");
   }
 });
+app.get("/allUsers", async (req, res) => {
+  try {
+    const users = await User.find();
+    res.status(200).json(users);
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error fetching users", error: error.message });
+  }
+});
 
 //Studio schema
 
@@ -548,14 +558,6 @@ const studioSchemaStructure = new mongoose.Schema({
   studioPassword: {
     type: String,
     required: true,
-    minlength: 6,
-  },
-  studioProfile: {
-    type: String,
-    minlength: 6,
-  },
-  studioCover: {
-    type: String,
     minlength: 6,
   },
 });
@@ -599,12 +601,40 @@ app.post("/SignupStudio", async (req, res) => {
   }
 });
 
+app.get("/allStudios", async (req, res) => {
+  try {
+    const studios = await Studio.find();
+    res.status(200).json(studios);
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error fetching studios", error: error.message });
+  }
+});
+
+// DELETE a studio
+app.delete("/DeleteStudio/:id", async (req, res) => {
+  try {
+    const studioId = req.params.id;
+    const deletedStudio = await Studio.findByIdAndDelete(studioId);
+
+    if (!deletedStudio) {
+      return res.status(404).json({ message: "Studio not found" });
+    }
+
+    res.status(200).json({ message: "Studio deleted successfully" });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error deleting studio", error: error.message });
+  }
+});
+//login
 app.post("/Login", async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // Check in all 2 collections
-
+    // Check in all 3 collections: User, Studio, and Admin
     const user = await User.findOne({
       userEmail: email,
       userPassword: password,
@@ -613,6 +643,11 @@ app.post("/Login", async (req, res) => {
     const studio = await Studio.findOne({
       studioEmail: email,
       studioPassword: password,
+    });
+
+    const admin = await Admin.findOne({
+      adminEmail: email,
+      adminPassword: password,
     });
 
     if (user) {
@@ -635,6 +670,15 @@ app.post("/Login", async (req, res) => {
       });
     }
 
+    if (admin) {
+      return res.send({
+        id: admin._id,
+        login: "Admin",
+        name: admin.adminName,
+        email: admin.adminEmail,
+      });
+    }
+
     // If none found
     res.status(401).send({
       login: "error",
@@ -643,6 +687,7 @@ app.post("/Login", async (req, res) => {
   } catch (err) {
     console.error("Error", err);
     res.status(500).send({
+      login: "error",
       message: "An error occurred during login",
     });
   }
@@ -678,9 +723,42 @@ const videoSchemaStructure = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  createdAt: {
+    type: Date,
+    default: Date.now,
+  },
 });
 const Video = mongoose.model("videoSchema", videoSchemaStructure);
 
+// api admin
+app.get("/allVideos", async (req, res) => {
+  try {
+    const videos = await Video.find().populate("studioId", "studioName");
+    res.status(200).json(videos);
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error fetching videos", error: error.message });
+  }
+});
+
+// DELETE a video
+app.delete("/AdminDelete/:id", async (req, res) => {
+  try {
+    const videoId = req.params.id;
+    const deletedVideo = await Video.findByIdAndDelete(videoId);
+
+    if (!deletedVideo) {
+      return res.status(404).json({ message: "Video not found" });
+    }
+
+    res.status(200).json({ message: "Video deleted successfully" });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error deleting video", error: error.message });
+  }
+});
 // Add new LiveStream Schema here (after other schemas)
 const liveStreamSchemaStructure = new mongoose.Schema({
   studioId: {
@@ -731,6 +809,38 @@ const LiveStream = mongoose.model(
   "liveStreamSchema",
   liveStreamSchemaStructure
 );
+
+app.get("/AdminallLiveStreams", async (req, res) => {
+  try {
+    const liveStreams = await LiveStream.find().populate(
+      "studioId",
+      "studioName"
+    );
+    res.status(200).json(liveStreams);
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error fetching live streams", error: error.message });
+  }
+});
+
+// DELETE a live stream
+app.delete("/AdminliveStream/:id", async (req, res) => {
+  try {
+    const streamId = req.params.id;
+    const deletedStream = await LiveStream.findByIdAndDelete(streamId);
+
+    if (!deletedStream) {
+      return res.status(404).json({ message: "Live stream not found" });
+    }
+
+    res.status(200).json({ message: "Live stream deleted successfully" });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error deleting live stream", error: error.message });
+  }
+});
 
 // //Main genre schema
 // const mainGenreStructure = new mongoose.Schema({
@@ -1640,6 +1750,102 @@ app.delete("/removeFromPlaylist", async (req, res) => {
   }
 });
 
+// Fetch Playlist Videos
+app.get("/playlistVideos/:playlistId", async (req, res) => {
+  try {
+    const playlist = await Playlist.findById(req.params.playlistId);
+    if (!playlist) {
+      return res.status(404).json({ message: "Playlist not found" });
+    }
+
+    const playlistItems = await PlaylistItem.find({
+      playlistId: req.params.playlistId,
+    })
+      .populate({
+        path: "videoId",
+        select:
+          "videoTitle videoThumbnail videoFile videoDescription createdAt",
+      })
+      .lean();
+
+    // Filter out null videoIds and map to video details
+    const videos = playlistItems
+      .filter((item) => item.videoId !== null)
+      .map((item) => ({
+        _id: item.videoId._id,
+        videoTitle: item.videoId.videoTitle,
+        thumbnail: item.videoId.videoThumbnail, // Match frontend expectation
+        url: item.videoId.videoFile, // Match frontend expectation
+        description: item.videoId.videoDescription,
+        createdAt: item.videoId.createdAt,
+      }));
+
+    res.status(200).json({ videos });
+  } catch (error) {
+    console.error("Error fetching playlist videos:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+// Remove Video from Playlist
+app.delete("/removeFromPlaylist", async (req, res) => {
+  try {
+    const { videoId, playlistId, userId } = req.body;
+
+    if (!videoId || !playlistId || !userId) {
+      return res
+        .status(400)
+        .json({ message: "Video ID, playlist ID, and user ID are required" });
+    }
+
+    const playlist = await Playlist.findById(playlistId);
+    if (!playlist) {
+      return res.status(404).json({ message: "Playlist not found" });
+    }
+
+    if (playlist.userId.toString() !== userId) {
+      return res
+        .status(403)
+        .json({ message: "Unauthorized: You do not own this playlist" });
+    }
+
+    const result = await PlaylistItem.findOneAndDelete({ videoId, playlistId });
+    if (!result) {
+      return res.status(404).json({ message: "Video not found in playlist" });
+    }
+
+    res
+      .status(200)
+      .json({ message: "Video removed from playlist successfully" });
+  } catch (error) {
+    console.error("Error removing video from playlist:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+// Delete Playlist
+app.delete("/deletePlaylist/:playlistId", async (req, res) => {
+  try {
+    const playlistId = req.params.playlistId;
+
+    const playlist = await Playlist.findById(playlistId);
+    if (!playlist) {
+      return res.status(404).json({ message: "Playlist not found" });
+    }
+
+    // Delete all playlist items
+    await PlaylistItem.deleteMany({ playlistId });
+
+    // Delete the playlist
+    await Playlist.findByIdAndDelete(playlistId);
+
+    res.status(200).json({ message: "Playlist deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting playlist:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
 //ReportVideo schema
 const reportVideoSchemaStructure = new mongoose.Schema({
   userId: {
@@ -1670,6 +1876,49 @@ const ReportVideo = mongoose.model(
   "reportVideoSchema",
   reportVideoSchemaStructure
 );
+
+app.get("/allReports", async (req, res) => {
+  try {
+    const reports = await ReportVideo.find()
+      .populate({
+        path: "userId",
+        select: "userName", // Only fetch userName from userSchema
+      })
+      .populate({
+        path: "videoId",
+        select: "videoTitle studioId", // Fetch videoTitle and studioId
+        populate: {
+          path: "studioId",
+          select: "studioName", // Fetch studioName from studioSchema
+        },
+      })
+      .lean(); // Convert to plain JavaScript objects for better performance
+    console.log(reports);
+
+    res.json(reports);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+// DELETE a video report
+app.delete("/Adminreport/:id", async (req, res) => {
+  try {
+    const reportId = req.params.id;
+    const deletedReport = await ReportVideo.findByIdAndDelete(reportId);
+
+    if (!deletedReport) {
+      return res.status(404).json({ message: "Report not found" });
+    }
+
+    res.status(200).json({ message: "Report deleted successfully" });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error deleting report", error: error.message });
+  }
+});
 
 //post complaint
 
@@ -2090,7 +2339,7 @@ app.post("/streamKeySave", async (req, res) => {
         .json({ message: "Studio ID and stream key are required" });
     }
     const StreamKeyOld = await StreamKey.findOne({
-      status: "valid",
+      status: "true",
       studioId: studioId,
     });
     if (StreamKeyOld) {
@@ -2152,5 +2401,280 @@ app.get("/livestream/by-stream-key/:streamKey", async (req, res) => {
   } catch (error) {
     console.error("Error fetching live stream:", error);
     res.status(500).json({ error: "Server error" });
+  }
+});
+
+//settings
+app.get("/api/user/id/:id", async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    res.json({ userEmail: user.userEmail, userName: user.userName });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Update user email by _id
+app.put("/api/user/id/:id", async (req, res) => {
+  try {
+    const { userEmail } = req.body;
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { userEmail, userName: userEmail.split("@")[0] },
+      { new: true }
+    );
+    if (!user) return res.status(404).json({ message: "User not found" });
+    res.json({ userEmail: user.userEmail, userName: user.userName });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Update user password by _id
+app.patch("/api/user/password/id/:id", async (req, res) => {
+  try {
+    const { userPassword } = req.body;
+    const hashedPassword = await bcrypt.hash(userPassword, 10);
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { userPassword: hashedPassword },
+      { new: true }
+    );
+    if (!user) return res.status(404).json({ message: "User not found" });
+    res.json({ message: "Password updated successfully" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Delete user by _id
+app.delete("/api/user/id/:id", async (req, res) => {
+  try {
+    const user = await User.findByIdAndDelete(req.params.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    res.json({ message: "User deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Liked
+app.get("/liked-videos/:userId", async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    // 1. Validate userId format
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ error: "Invalid user ID format" });
+    }
+
+    // 2. Fetch liked videos (with populated video details)
+    const likedVideos = await Like.find({ userId })
+      .populate({
+        path: "videoId",
+        select:
+          "videoThumbnail videoTitle videoDescription videoLike videoComment",
+      })
+      .sort({ likeDate: -1 });
+
+    // 3. Filter out likes where video was deleted (videoId is null)
+    const validLikedVideos = likedVideos.filter(
+      (like) => like.videoId !== null
+    );
+
+    // 4. Map to the required structure (with corrected thumbnail URL)
+    const videos = validLikedVideos.map((like) => ({
+      id: like.videoId._id,
+      thumbnail: `http://localhost:5000/thumbnail/${like.videoId.videoThumbnail}`, // Fixed URL format
+      title: like.videoId.videoTitle,
+      description: like.videoId.videoDescription,
+      likes: like.videoId.videoLike,
+      comments: like.videoId.videoComment,
+      likeDate: like.likeDate,
+    }));
+
+    res.status(200).json({ videos });
+  } catch (error) {
+    console.error("Error fetching liked videos:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+//notifi
+app.get("/noti/:userId", async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    // Step 1: Find all studios the user follows
+    const follows = await Follow.find({ userId }).populate("studioId");
+    if (!follows || follows.length === 0) {
+      return res.status(200).json({ notifications: [] });
+    }
+
+    // Step 2: Get studio IDs
+    const studioIds = follows.map((follow) => follow.studioId._id);
+
+    // Step 3: Find videos uploaded by these studios (e.g., within the last 7 days)
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const videos = await Video.find({
+      studioId: { $in: studioIds },
+      createdAt: { $gte: sevenDaysAgo }, // Assuming videos have a createdAt field
+    })
+      .populate("studioId")
+      .sort({ createdAt: -1 }) // Sort by newest first
+      .limit(10); // Limit to 10 notifications
+
+    // Step 4: Format notifications
+    const notifications = videos.map((video) => ({
+      id: video._id,
+      type: "video",
+      streamer: video.studioId.studioName,
+      message: `uploaded a new video: ${video.videoTitle}`,
+      time: video.createdAt.toLocaleString(), // Format date as needed
+    }));
+
+    res.status(200).json({ notifications });
+  } catch (error) {
+    console.error("Error fetching notifications:", error);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+});
+//count msg
+app.get("/message-count/:liveId", async (req, res) => {
+  try {
+    const { liveId } = req.params;
+    console.log(req.params);
+
+    // Validate if liveId is a valid ObjectId
+    if (!mongoose.Types.ObjectId.isValid(liveId)) {
+      return res.status(400).json({ error: "Invalid LiveId format" });
+    }
+
+    const messageCount = await LiveChat.countDocuments({ LiveId: liveId });
+    console.log(messageCount);
+
+    res.json({
+      success: true,
+      liveId: liveId,
+      messageCount: messageCount,
+    });
+  } catch (error) {
+    console.error("Error fetching message count:", error);
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+    });
+  }
+});
+
+// GET: Fetch studio data
+app.get("/studio/:sid", async (req, res) => {
+  try {
+    const studio = await Studio.findById(req.params.sid);
+    if (!studio) {
+      return res.status(404).json({ message: "Studio not found" });
+    }
+    res.json({
+      studioName: studio.studioName,
+      studioEmail: studio.studioEmail,
+      studioPassword: studio.studioPassword, // Note: In production, don't return password
+    });
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+// PUT: Update studio profile by ID
+app.put("/UpdateProfile/:sid", async (req, res) => {
+  try {
+    console.log("PUT /UpdateProfile/:sid request body:", req.body); // Log request body
+    const { studioName, studioEmail, studioPassword } = req.body;
+
+    // Validate input
+    if (!studioName || !studioEmail || !studioPassword) {
+      return res.status(400).json({ message: "All fields are required" });
+    }
+
+    // Validate ObjectID
+    if (!mongoose.Types.ObjectId.isValid(req.params.sid)) {
+      return res.status(400).json({ message: "Invalid studio ID" });
+    }
+
+    // Update without hashing password
+    const updatedStudio = await Studio.findByIdAndUpdate(
+      req.params.sid,
+      { studioName, studioEmail, studioPassword },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedStudio) {
+      return res.status(404).json({ message: "Studio not found" });
+    }
+
+    res.json({ message: "Profile updated successfully" });
+  } catch (err) {
+    console.error("PUT /UpdateProfile/:sid error:", err); // Log error
+    if (err.code === 11000) {
+      return res.status(400).json({ message: "Email already exists" });
+    }
+    if (err.name === "ValidationError") {
+      return res.status(400).json({ message: err.message });
+    }
+    res.status(500).json({ message: "Server error", error: err.message });
+  }
+});
+
+// DELETE: Delete studio account by ID
+app.delete("/studio/:sid", async (req, res) => {
+  try {
+    const deletedStudio = await Studio.findByIdAndDelete(req.params.sid);
+    if (!deletedStudio) {
+      return res.status(404).json({ message: "Studio not found" });
+    }
+    res.json({ message: "Account deleted successfully" });
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+//end
+app.post("/endStream/:streamKey/:liveStreamId", async (req, res) => {
+  try {
+    const { streamKey, liveStreamId } = req.params;
+
+    // Validate liveStreamId
+    if (!mongoose.Types.ObjectId.isValid(liveStreamId)) {
+      return res.status(400).json({ error: "Invalid liveStreamId" });
+    }
+
+    // Find and update the live stream
+    const liveStream = await LiveStream.findOneAndUpdate(
+      {
+        _id: liveStreamId,
+        streamKey: streamKey,
+      },
+      {
+        isLive: false,
+        endedAt: new Date(),
+      },
+      { new: true }
+    );
+
+    if (!liveStream) {
+      return res
+        .status(404)
+        .json({ error: "Live stream not found or streamKey mismatch" });
+    }
+
+    res.status(200).json({
+      message: "Stream ended successfully",
+      liveStream,
+    });
+  } catch (error) {
+    console.error("Error ending stream:", error);
+    res.status(500).json({ error: "Internal server error" });
   }
 });

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Modal,
   Box,
@@ -19,6 +19,8 @@ import {
   IconButton,
   Fab,
   InputAdornment,
+  Snackbar,
+  Alert,
 } from "@mui/material";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
@@ -28,6 +30,7 @@ import AddIcon from "@mui/icons-material/Add";
 import CloseIcon from "@mui/icons-material/Close";
 import { Badge } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import Typewriter from "typewriter-effect";
 
 const Home = () => {
   const [open, setOpen] = useState(false);
@@ -41,8 +44,18 @@ const Home = () => {
     privacyPolicyAccepted: false,
   });
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: "",
+    severity: "info", // 'error', 'warning', 'info', 'success'
+  });
+  const [showTypewriter, setShowTypewriter] = useState(false);
 
-  const handleOpen = () => setOpen(true);
+  const handleOpen = () => {
+    setOpen(true);
+    setShowTypewriter(true);
+  };
+
   const handleClose = () => {
     setOpen(false);
     setActiveStep(0);
@@ -54,7 +67,16 @@ const Home = () => {
       hashtags: "",
       privacyPolicyAccepted: false,
     });
-    setUploadProgress(0); // Reset upload progress
+    setUploadProgress(0);
+    setShowTypewriter(false);
+  };
+
+  const showSnackbar = (message, severity = "info") => {
+    setSnackbar({ open: true, message, severity });
+  };
+
+  const handleCloseSnackbar = () => {
+    setSnackbar({ ...snackbar, open: false });
   };
 
   const handleNext = () => setActiveStep((prevStep) => prevStep + 1);
@@ -71,11 +93,11 @@ const Home = () => {
 
     // Validate file type and size
     if (name === "file" && !file.type.startsWith("video/")) {
-      alert("Only video files are allowed for video upload.");
+      showSnackbar("Only video files are allowed for video upload.", "error");
       return;
     }
     if (name === "thumbnail" && !file.type.startsWith("image/")) {
-      alert("Only image files are allowed for thumbnails.");
+      showSnackbar("Only image files are allowed for thumbnails.", "error");
       return;
     }
 
@@ -94,7 +116,7 @@ const Home = () => {
 
   const handleFinish = async () => {
     if (!videoDetails.title || !videoDetails.description) {
-      alert("Title and description are required!");
+      showSnackbar("Title and description are required!", "error");
       return;
     }
 
@@ -104,7 +126,7 @@ const Home = () => {
     formData.append("videoHashtags", videoDetails.hashtags);
     formData.append("videoThumbnail", videoDetails.thumbnail);
     formData.append("videoFile", videoDetails.file);
-    formData.append("studioId",sessionStorage.getItem("sid"))
+    formData.append("studioId", sessionStorage.getItem("sid"));
 
     try {
       const response = await axios.post(
@@ -121,40 +143,21 @@ const Home = () => {
         }
       );
 
-      // Hashtag processing
-      // console.log("Hashtags before sending:", videoDetails.hashtags);
-
-      // // Check if hashtags is valid
-      // if (
-      //   !videoDetails.hashtags ||
-      //   typeof videoDetails.hashtags !== "string" ||
-      //   videoDetails.hashtags.trim() === ""
-      // ) {
-      //   console.log("No valid hashtags provided, skipping hashtag upload.");
-      //   alert(
-      //     response.data.message ||
-      //       "Video uploaded successfully! (No hashtags provided)"
-      //   );
-      //   handleClose();
-      //   return;
-      // }
-
-      // const hashtagResponse = await axios.post(
-      //   "http://localhost:5000/hastag",
-      //   { name: videoDetails.hashtags },
-      //   {
-      //     headers: { "Content-Type": "application/json" },
-      //   }
-      // );
-
-      alert(response.data.message || "Video uploaded successfully!");
-      handleClose();
+      showSnackbar("Video uploaded successfully!", "success");
+      setTimeout(() => {
+        handleClose();
+      }, 2000);
     } catch (error) {
       console.error("Upload failed:", error);
       if (error.response) {
         console.log("Server error details:", error.response.data);
+        showSnackbar(
+          error.response.data.message || "Error uploading video",
+          "error"
+        );
+      } else {
+        showSnackbar("Error uploading video", "error");
       }
-      alert("Error uploading video.");
     } finally {
       setUploadProgress(0);
     }
@@ -171,8 +174,56 @@ const Home = () => {
         height: "100vh",
         width: "100vw",
         bgcolor: "#f9f9f9",
+        position: "relative",
       }}
     >
+      {/* Welcome messages with typewriter effect */}
+      {!open && (
+        <Box
+          sx={{
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            width: "80%",
+            maxWidth: "600px",
+            textAlign: "center",
+            zIndex: 1,
+          }}
+        >
+          <Typography
+            variant="h4"
+            sx={{
+              color: "#0F172A",
+              mb: 2,
+              fontFamily: `"Roboto", "Segoe UI", sans-serif`, // Modern font family
+              textTransform: "uppercase", // Ensures all text is uppercase
+              textAlign: "center",
+              fontWeight: "bold",
+            }}
+          >
+            <Typewriter
+              options={{
+                strings: [
+                  "Welcome to BYU Studio",
+                  "Share your passion with the world",
+                  "Go live or upload your latest content",
+                  "Customize your channel effortlessly",
+                  "Monitor your growth and earnings",
+                  "Chat with fans and earn in real-time",
+                  "Create. Connect. Earn. Repeat.",
+                ],
+                autoStart: true,
+                loop: true,
+                delay: 50,
+                deleteSpeed: 30,
+                pauseFor: 2000,
+              }}
+            />
+          </Typography>
+        </Box>
+      )}
+
       {/* Floating Action Button */}
       <Fab
         color="primary"
@@ -190,16 +241,16 @@ const Home = () => {
         }}
       >
         <motion.div
-          animate={{ rotate: open ? 45 : 0 }} // Rotate 45 degrees when modal is open
-          transition={{ type: "spring", stiffness: 300, damping: 20 }} // Smooth spring animation
+          animate={{ rotate: open ? 45 : 0 }}
+          transition={{ type: "spring", stiffness: 300, damping: 20 }}
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            transformOrigin: "center", // Ensure rotation happens around the center
+            transformOrigin: "center",
           }}
         >
-          <AddIcon sx={{ fontSize: 32 }} /> {/* Increase icon size */}
+          <AddIcon sx={{ fontSize: 32 }} />
         </motion.div>
       </Fab>
 
@@ -235,10 +286,9 @@ const Home = () => {
                       alignItems: "center",
                       p: 3,
                       pb: 2,
-                      borderBottom: "1px solid rgba(226, 232, 240, 0.5)", // Softer border color
+                      borderBottom: "1px solid rgba(226, 232, 240, 0.5)",
                       backdropFilter: "blur(8px)",
-                      background: "linear-gradient(45deg, #FFFFFF, #F8FAFC)", // Gradient background
-                      // boxShadow: "0 4px 6px rgba(0, 0, 0, 0.05)", // Subtle shadow for depth
+                      background: "linear-gradient(45deg, #FFFFFF, #F8FAFC)",
                     }}
                   >
                     <Typography
@@ -251,10 +301,10 @@ const Home = () => {
                       size="small"
                       onClick={handleClose}
                       sx={{
-                        color: "#EF4444", // Red color for the close button
+                        color: "#EF4444",
                         "&:hover": {
-                          bgcolor: "rgba(239, 68, 68, 0.1)", // Light red background on hover
-                          color: "#DC2626", // Darker red on hover
+                          bgcolor: "rgba(239, 68, 68, 0.1)",
+                          color: "#DC2626",
                         },
                       }}
                     >
@@ -648,7 +698,6 @@ const Home = () => {
                             mt: 2,
                           }}
                         >
-                          {/* hastag */}
                           <TextField
                             fullWidth
                             label="Hashtags"
@@ -899,6 +948,22 @@ const Home = () => {
           </AnimatePresence>
         </Box>
       </Modal>
+
+      {/* Snackbar for notifications */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={6000}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert
+          onClose={handleCloseSnackbar}
+          severity={snackbar.severity}
+          sx={{ width: "100%" }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };
