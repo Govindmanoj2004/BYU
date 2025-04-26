@@ -430,7 +430,7 @@ httpServer.listen(PORT, async () => {
     } else {
       console.log("RTMP server failed to initialize");
     }
-    await mongoose.connect("mongodb+srv://Byu:Byu@kohai.zxe75.mongodb.net/Byu");
+    await mongoose.connect("Connection String");
     console.log("db connection established");
   } catch (err) {
     console.error(err.message);
