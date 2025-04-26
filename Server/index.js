@@ -2678,3 +2678,65 @@ app.post("/endStream/:streamKey/:liveStreamId", async (req, res) => {
     res.status(500).json({ error: "Internal server error" });
   }
 });
+
+
+app.get('/StudioallVideos', async (req, res) => {
+  try {
+    const { studioId } = req.query; // Get studioId from query params
+
+    // Validate studioId
+    if (!studioId) {
+      return res.status(400).json({ message: 'studioId is required' });
+    }
+
+    // Check if studio exists
+    const studio = await Studio.findById(studioId);
+    if (!studio) {
+      return res.status(404).json({ message: 'Studio not found' });
+    }
+
+    // Fetch videos for the studio
+    const videos = await Video.find({ studioId }).sort({ createdAt: -1 });
+    res.status(200).json(videos);
+  } catch (error) {
+    console.error('Error fetching videos:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// DELETE a video by videoId
+app.delete('/video/:videoId', async (req, res) => {
+  try {
+    const { videoId } = req.params;
+    const { studioId } = req.query; // Get studioId from query params for authorization
+
+    // Validate inputs
+    if (!videoId || !studioId) {
+      return res.status(400).json({ message: 'videoId and studioId are required' });
+    }
+
+    // Check if studio exists
+    const studio = await Studio.findById(studioId);
+    if (!studio) {
+      return res.status(404).json({ message: 'Studio not found' });
+    }
+
+    // Find the video
+    const video = await Video.findById(videoId);
+    if (!video) {
+      return res.status(404).json({ message: 'Video not found' });
+    }
+
+    // Verify the video belongs to the studio
+    if (video.studioId.toString() !== studioId) {
+      return res.status(403).json({ message: 'Unauthorized: Video does not belong to this studio' });
+    }
+
+    // Delete the video
+    await Video.findByIdAndDelete(videoId);
+    res.status(200).json({ message: 'Video deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting video:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});

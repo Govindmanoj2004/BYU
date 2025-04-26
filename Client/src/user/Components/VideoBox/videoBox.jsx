@@ -142,7 +142,7 @@ const VideoBox = ({ video }) => {
                 </Typography>
               </Box>
 
-              <Box
+              {/* <Box
                 display="flex"
                 alignItems="center"
                 gap={0.5}
@@ -150,7 +150,7 @@ const VideoBox = ({ video }) => {
               >
                 <VisibilityOutlined fontSize="small" />
                 <Typography variant="caption">{video.views || 0}</Typography>
-              </Box>
+              </Box> */}
             </Box>
 
             <IconButton size="small">
